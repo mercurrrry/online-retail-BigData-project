@@ -86,7 +86,7 @@ SELECT
 FROM
 	staging.online_retail_queue;
 
--- §4.1. Карантин и представления для двух веток ETL
+-- §4.1. Таблица отклонённых записей и представления для двух веток ETL
 CREATE TABLE IF NOT EXISTS staging.online_retail_errors
 (
     InvoiceNo Nullable(String),
