@@ -10,7 +10,7 @@
 - [checks.sql](checks.sql) — проверка данных и замеры производительности запросов.
 - [stream_generator.py](stream_generator.py) — отправка данных в Kafka.
 - [docker-compose-kafka.yaml](docker-compose-kafka.yaml) — конфигурация Kafka.
-- [DAG/](DAG/) — ожидание сообщений, запуск ETL и обработка новых строк.
+- [DAG/](DAG/) — Даги, ожидание сообщений, запуск ETL и обработка новых строк.
 - [Схема проекта](images/pipeline_architecture.png) и [отчёт](report.pdf) со скриншотами и замерами.
 
 Для запуска Airflow и ClickHouse используется [стенд из шаблона лабораторной](https://disk.yandex.ru/d/LByVZjULenLKhQ).
