@@ -1,9 +1,22 @@
+import logging
 from datetime import datetime
 
 from airflow import DAG
 from airflow.operators.trigger_dagrun import TriggerDagRunOperator
 from airflow.providers.apache.kafka.operators.consume import ConsumeFromTopicOperator
 from airflow.providers.apache.kafka.sensors.kafka import AwaitMessageSensor
+
+
+def any_message_exists(message):
+    return True
+
+
+def log_consumed_message(message):
+    logging.info(
+        "Прочитано из Kafka: partition=%s offset=%s",
+        message.partition(),
+        message.offset(),
+    )
 
 
 with DAG(
@@ -18,14 +31,14 @@ with DAG(
         task_id="wait_for_signal",
         kafka_config_id="kafka_default",
         topics=["online_retail_stream"],
-        apply_function="online_retail_kafka_callbacks.any_message_exists",
+        apply_function="online_retail_kafka_watcher.any_message_exists",
     )
 
     drain_queue = ConsumeFromTopicOperator(
         task_id="drain_message_batch",
         kafka_config_id="kafka_default",
         topics=["online_retail_stream"],
-        apply_function="online_retail_kafka_callbacks.log_consumed_message",
+        apply_function="online_retail_kafka_watcher.log_consumed_message",
         commit_cadence="end_of_operator",
         max_messages=50,
         max_batch_size=50,
