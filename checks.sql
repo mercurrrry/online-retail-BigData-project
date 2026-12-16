@@ -1,5 +1,4 @@
--- ЛР №8. Проверки после выполнения init.sql и поступления данных.
--- Запускайте запросы отдельно через Ctrl+Enter или в режиме выполнения SQL-скрипта.
+-- Проверки загрузки и замеры производительности
 
 SELECT version();
 
@@ -39,7 +38,7 @@ FROM staging.online_retail_errors
 GROUP BY error_reason
 ORDER BY rows DESC;
 
--- Строгая проверка даты по той же схеме, что и в представлениях.
+-- Корректность InvoiceDate в строках без ошибок JSON
 WITH
     extractGroups(
         trimBoth(ifNull(InvoiceDate, '')),
@@ -59,7 +58,7 @@ SELECT
 FROM staging.online_retail_raw
 WHERE _topic = 'online_retail_stream' AND _error IS NULL;
 
--- Окно охватывает нагрузочный и заключительный прогоны 13–14 декабря 2026 года.
+-- Валидные и отклонённые записи за прогоны 13–14 декабря 2026 года
 SELECT 'valid' AS result, count() AS rows
 FROM staging.online_retail_valid_view(
     inserted_at_start = '2026-12-13 00:00:00.000',
@@ -108,8 +107,7 @@ SELECT
     (SELECT sum(total_price) FROM storage.online_retail_clean) AS storage_revenue,
     (SELECT sum(total_revenue) FROM data_marts.online_retail_daily_view) AS mart_revenue;
 
--- §6.1. Проверка skip-индекса на нагрузочной партии.
--- Сравните последнюю строку Granules в планах. Слияние частей меняет число гранул.
+-- Число гранул с включённым и выключенным skip-индексом
 EXPLAIN indexes = 1
 SELECT count()
 FROM storage.online_retail_clean
@@ -122,7 +120,7 @@ FROM storage.online_retail_clean
 WHERE quantity > 1500
 SETTINGS optimize_use_projections = 0, use_skip_indexes = 1;
 
--- План агрегирования с проекцией p_daily_country.
+-- План агрегирования с проекцией p_daily_country
 EXPLAIN indexes = 1
 SELECT
     toDate(event_time) AS sale_date,
@@ -135,7 +133,7 @@ GROUP BY sale_date, country
 ORDER BY sale_date, country
 SETTINGS optimize_use_projections = 1;
 
--- Четыре варианта дневной сводки на одном наборе. Окно staging должно покрывать всю измеряемую партию.
+-- Дневная сводка в четырёх вариантах на одном наборе данных
 SELECT
     toDate(event_time) AS sale_date,
     country,
@@ -177,7 +175,7 @@ FROM data_marts.online_retail_daily_view
 ORDER BY sale_date, country
 SETTINGS use_query_cache = 0, log_comment = 'lab8_check_mart';
 
--- Выполните после появления результатов в системном журнале.
+-- Длительность и объём чтения по данным system.query_log
 SELECT
     log_comment,
     query_duration_ms,
