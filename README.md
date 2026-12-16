@@ -1,4 +1,4 @@
-# Лабораторная работа №8 — Online Retail
+# Индивидуальный проект
 
 В этой работе я собрал конвейер для обработки данных о покупках из [Online Retail Refined Dataset](https://huggingface.co/datasets/codewithdark/online-retail-refined-dataset).
 
