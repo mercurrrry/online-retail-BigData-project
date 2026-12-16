@@ -1,5 +1,5 @@
 -- Требуется брокер kafka:9092 и топик online_retail_stream.
--- Запускайте как SQL-скрипт с отправкой команд по одной.
+-- Схема для пустого стенда. Изменение типов в существующих таблицах требует отдельной миграции.
 
 CREATE DATABASE IF NOT EXISTS staging;
 
@@ -119,6 +119,7 @@ CREATE OR REPLACE VIEW staging.online_retail_valid_view AS
 WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
+    '^[+]?(0*[0-9]{1,6}([.][0-9]{0,3}0*)?|[.][0-9]{1,3}0*)$' AS money_pattern,
     q0 AS
     (
         SELECT *
@@ -144,9 +145,18 @@ WITH
                 toString(parsed_invoice_date, 'UTC') = normalized_invoice_date,
                 0
             ) AS invoice_date_is_valid,
-            toInt64OrNull(trimBoth(ifNull(Quantity, ''))) AS parsed_quantity,
-            toDecimal64OrNull(trimBoth(ifNull(UnitPrice, '')), 6) AS parsed_unit_price,
-            toDecimal64OrNull(trimBoth(ifNull(TotalPrice, '')), 6) AS parsed_total_price
+            trimBoth(ifNull(Quantity, '')) AS quantity_text,
+            trimBoth(ifNull(UnitPrice, '')) AS unit_price_text,
+            trimBoth(ifNull(TotalPrice, '')) AS total_price_text,
+            if(
+                match(quantity_text, '^[+]?0*[0-9]{1,10}$'),
+                nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
+                NULL
+            ) AS parsed_quantity,
+            if(match(unit_price_text, money_pattern), toDecimal32OrNull(unit_price_text, 3), NULL)
+                AS parsed_unit_price,
+            if(match(total_price_text, money_pattern), toDecimal32OrNull(total_price_text, 3), NULL)
+                AS parsed_total_price
         FROM q0
     )
 SELECT
@@ -172,15 +182,16 @@ WHERE NOT
     OR empty(trimBoth(ifNull(StockCode, '')))
     OR empty(trimBoth(ifNull(CustomerID, '')))
     OR empty(trimBoth(ifNull(Country, '')))
-    OR ifNull(parsed_quantity, 0) <= 0
-    OR parsed_unit_price IS NULL OR ifNull(parsed_unit_price < 0, 0)
-    OR parsed_total_price IS NULL OR ifNull(parsed_total_price < 0, 0)
+    OR parsed_quantity IS NULL
+    OR parsed_unit_price IS NULL
+    OR parsed_total_price IS NULL
 );
 
 CREATE OR REPLACE VIEW staging.online_retail_errors_view AS
 WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
+    '^[+]?(0*[0-9]{1,6}([.][0-9]{0,3}0*)?|[.][0-9]{1,3}0*)$' AS money_pattern,
     q0 AS
     (
         SELECT *
@@ -206,9 +217,18 @@ WITH
                 toString(parsed_invoice_date, 'UTC') = normalized_invoice_date,
                 0
             ) AS invoice_date_is_valid,
-            toInt64OrNull(trimBoth(ifNull(Quantity, ''))) AS parsed_quantity,
-            toDecimal64OrNull(trimBoth(ifNull(UnitPrice, '')), 6) AS parsed_unit_price,
-            toDecimal64OrNull(trimBoth(ifNull(TotalPrice, '')), 6) AS parsed_total_price
+            trimBoth(ifNull(Quantity, '')) AS quantity_text,
+            trimBoth(ifNull(UnitPrice, '')) AS unit_price_text,
+            trimBoth(ifNull(TotalPrice, '')) AS total_price_text,
+            if(
+                match(quantity_text, '^[+]?0*[0-9]{1,10}$'),
+                nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
+                NULL
+            ) AS parsed_quantity,
+            if(match(unit_price_text, money_pattern), toDecimal32OrNull(unit_price_text, 3), NULL)
+                AS parsed_unit_price,
+            if(match(total_price_text, money_pattern), toDecimal32OrNull(total_price_text, 3), NULL)
+                AS parsed_total_price
         FROM q0
     )
 SELECT
@@ -236,9 +256,9 @@ SELECT
         empty(trimBoth(ifNull(StockCode, ''))), 'missing_stock_code',
         empty(trimBoth(ifNull(CustomerID, ''))), 'missing_customer_id',
         empty(trimBoth(ifNull(Country, ''))), 'missing_country',
-        ifNull(parsed_quantity, 0) <= 0, 'invalid_quantity',
-        parsed_unit_price IS NULL OR ifNull(parsed_unit_price < 0, 0), 'invalid_unit_price',
-        parsed_total_price IS NULL OR ifNull(parsed_total_price < 0, 0), 'invalid_total_price',
+        parsed_quantity IS NULL, 'invalid_quantity',
+        parsed_unit_price IS NULL, 'invalid_unit_price',
+        parsed_total_price IS NULL, 'invalid_total_price',
         ''
     ) AS error_reason
 FROM q1
@@ -251,11 +271,11 @@ CREATE TABLE IF NOT EXISTS storage.online_retail_clean
     stock_code String,
     description String,
     event_time DateTime('UTC'),
-    quantity Int64,
-    unit_price Decimal(18, 6),
+    quantity UInt32,
+    unit_price Decimal(9, 3),
     customer_id String,
     country LowCardinality(String),
-    total_price Decimal(18, 6),
+    total_price Decimal(9, 3),
 
     _topic LowCardinality(String),
     _partition UInt64,
@@ -289,11 +309,11 @@ CREATE TABLE IF NOT EXISTS data_marts.online_retail_daily
     sale_date Date,
     country LowCardinality(String),
     line_count AggregateFunction(count),
-    units_sold AggregateFunction(sum, Int64),
-    revenue AggregateFunction(sum, Decimal(18, 6)),
-    avg_line_total AggregateFunction(avg, Decimal(18, 6)),
-    min_line_total AggregateFunction(min, Decimal(18, 6)),
-    max_line_total AggregateFunction(max, Decimal(18, 6)),
+    units_sold AggregateFunction(sum, UInt32),
+    revenue AggregateFunction(sum, Decimal(9, 3)),
+    avg_line_total AggregateFunction(avg, Decimal(9, 3)),
+    min_line_total AggregateFunction(min, Decimal(9, 3)),
+    max_line_total AggregateFunction(max, Decimal(9, 3)),
     p95_line_total AggregateFunction(quantileTDigest(0.95), Float64)
 )
 ENGINE = AggregatingMergeTree

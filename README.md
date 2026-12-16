@@ -11,6 +11,6 @@
 - [stream_generator.py](stream_generator.py) — отправка данных в Kafka.
 - [docker-compose-kafka.yaml](docker-compose-kafka.yaml) — конфигурация Kafka.
 - [DAG/](DAG/) — Даги, ожидание сообщений, запуск ETL и обработка новых строк.
-- [Схема проекта](images/pipeline_architecture.png) и [отчёт](report.pdf) со скриншотами и замерами.
+- [Схема проекта](images/pipeline_architecture.png) и [отчёт Word](report.docx) со скриншотами и замерами.
 
 Для запуска Airflow и ClickHouse используется [стенд из шаблона лабораторной](https://disk.yandex.ru/d/LByVZjULenLKhQ).
