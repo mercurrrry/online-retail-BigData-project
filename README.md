@@ -34,6 +34,8 @@ docker compose up -d --build --wait --wait-timeout 300
 
 Airflow и ClickHouse доступны с машины, на которой запущен Docker.
 
+Если порт `8080` занят, добавь в файл `.env` строку `LAB8_AIRFLOW_PORT=18080` и открой Airflow по адресу http://localhost:18080.
+
 ## Проверка на 50 сообщениях
 
 В Airflow включи сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`. Для генератора нужны Python 3 и CSV датасета.
