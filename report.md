@@ -153,7 +153,7 @@ GROUP BY error_reason
 ORDER BY error_rows DESC;
 ```
 
-На нагрузочном этапе в таблице ошибок было **8 964** записей `invalid_quantity` и **4 482** записей `kafka_json_parse_error`. Первый код возникает при проверке количества, второй — по полю `_error` от Kafka Engine.
+На нагрузочном этапе в таблице ошибок было **8 964** записей `invalid_quantity` и **4 482** записей `kafka_json_parse_error`. Первый код возникает при отрицательном количестве, второй — при невалидном JSON.
 
 ![Группировка отклонённых записей по error_reason на нагрузочном этапе](images/report/error-reasons.png)
 
