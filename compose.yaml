@@ -1,0 +1,4 @@
+include:
+  - docker-compose-kafka.yaml
+  - clickhouse/docker-compose-clickhouse.yaml
+  - airflow/docker-compose-airflow.yaml

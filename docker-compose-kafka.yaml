@@ -2,7 +2,6 @@
 services:
   kafka:
     image: apache/kafka:3.9.1
-    container_name: kafka-kraft-single
     user: "0:0"
     environment:
       KAFKA_NODE_ID: 1
@@ -12,6 +11,8 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LOG_DIRS: /tmp/kafka-logs
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
@@ -19,9 +20,30 @@ services:
       CLUSTER_ID: Q8s9HejhTMa0XTu3sfVwXw==
       KAFKA_GROUP_COORDINATOR_REBALANCE_PROTOCOLS: "classic,consumer"
     volumes:
-      - ./fs/volumes/kafka-data:/tmp/kafka-logs
+      - kafka-data:/tmp/kafka-logs
     healthcheck:
       test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
       interval: 10s
       timeout: 10s
       retries: 12
+
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command:
+      - --bootstrap-server
+      - kafka:9092
+      - --create
+      - --if-not-exists
+      - --topic
+      - online_retail_stream
+      - --partitions
+      - "3"
+      - --replication-factor
+      - "1"
+
+volumes:
+  kafka-data:

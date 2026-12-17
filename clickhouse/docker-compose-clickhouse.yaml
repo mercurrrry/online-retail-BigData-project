@@ -1,0 +1,44 @@
+x-clickhouse-image: &clickhouse-image clickhouse/clickhouse-server:24.8.14
+
+services:
+  clickhouse-single-node:
+    image: *clickhouse-image
+    environment:
+      CLICKHOUSE_USER: admin
+      CLICKHOUSE_PASSWORD: admin
+      CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
+    ports:
+      - "127.0.0.1:8123:8123"
+      - "127.0.0.1:9000:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+      - ./config.xml:/etc/clickhouse-server/config.d/lab8.xml:ro
+    healthcheck:
+      test: ["CMD", "clickhouse-client", "--user", "admin", "--password", "admin", "--query", "SELECT 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  clickhouse-init:
+    image: *clickhouse-image
+    depends_on:
+      clickhouse-single-node:
+        condition: service_healthy
+      kafka-init:
+        condition: service_completed_successfully
+    volumes:
+      - ../init.sql:/lab8/init.sql:ro
+    entrypoint: ["clickhouse-client"]
+    command:
+      - --host
+      - clickhouse-single-node
+      - --user
+      - admin
+      - --password
+      - admin
+      - --multiquery
+      - --queries-file
+      - /lab8/init.sql
+
+volumes:
+  clickhouse-data:

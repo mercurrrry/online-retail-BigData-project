@@ -1,0 +1,6 @@
+<clickhouse>
+    <timezone>Europe/Moscow</timezone>
+    <merge_tree>
+        <deduplicate_merge_projection_mode>rebuild</deduplicate_merge_projection_mode>
+    </merge_tree>
+</clickhouse>

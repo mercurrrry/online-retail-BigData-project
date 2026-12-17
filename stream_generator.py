@@ -13,14 +13,15 @@ args = parser.parse_args()
 if args.limit is not None and args.limit < 1:
     parser.error("--limit должен быть положительным")
 
+project_dir = Path(__file__).resolve().parent
 csv_path = (
-    Path(__file__).resolve().parent
+    project_dir
     / "data"
     / "OnlineRetail_Cleaned_from_missing_docuplicate1.csv"
 )
 
 cmd = [
-    "sudo", "-n", "docker", "exec", "-i", "kafka-kraft-single",
+    "docker", "compose", "exec", "-T", "kafka",
     "/opt/kafka/bin/kafka-console-producer.sh",
     "--bootstrap-server", "kafka:9092",
     "--topic", "online_retail_stream",
@@ -31,7 +32,7 @@ cmd = [
 with csv_path.open(encoding="utf-8-sig", newline="") as source:
     rows = csv.DictReader(source)
     proc = subprocess.Popen(
-        cmd, stdin=subprocess.PIPE, text=True, encoding="utf-8"
+        cmd, cwd=project_dir, stdin=subprocess.PIPE, text=True, encoding="utf-8"
     )
     try:
         for i, row in enumerate(islice(rows, args.limit), start=1):
