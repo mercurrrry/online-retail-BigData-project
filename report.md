@@ -201,34 +201,3 @@ ORDER BY error_rows DESC;
 ![Метрики запроса без проекции из system.query_log](images/report/projection-metrics-off.png)
 
 ![Метрики запроса с проекцией из system.query_log](images/report/projection-metrics-on.png)
-
-<details>
-<summary>Дополнительные скриншоты проверок</summary>
-
-Промежуточный баланс нагрузочного прогона и состояние групп перед контрольной партией.
-
-![Баланс на 112 050 сообщениях](images/report/load-test-balance.png)
-
-![Оффсеты до установки позиции watcher на конец потока](images/report/kafka-watcher-backlog.png)
-
-Типы очищенной таблицы до миграции. Результат после миграции показан в разделе 2.
-
-![DESCRIBE TABLE до миграции типов](images/report/clean-table-types-before.png)
-
-При разборе старого запуска красная ячейка `wait_for_signal` показывает, где цепочка остановилась. У `drain_message_batch` стоит `upstream_failed`. Следующие успешные прогоны показаны в разделах 4.2–4.4.
-
-![Старый запуск watcher со статусом failed](images/report/watcher-old-failed-run.png)
-
-![Подсказка upstream_failed для drain_message_batch](images/report/watcher-old-upstream-status.png)
-
-![Подробности задачи drain_message_batch в старом запуске](images/report/watcher-old-task-details.png)
-
-Для поиска метрик `queryID()` добавлялся в результат запроса. Первые попытки вернули пустой результат. При поиске в журнале значение `query_id` указывается в кавычках без угловых скобок.
-
-![Результат дневной сводки с query_id](images/report/projection-query-id.png)
-
-![Промежуточный запрос к журналу, результат пуст](images/report/query-log-empty-first.png)
-
-![Промежуточный запрос по query_id в угловых скобках](images/report/query-log-empty-brackets.png)
-
-</details>
