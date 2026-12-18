@@ -15,18 +15,18 @@
 
 ## Запуск
 
-Нужны Git и запущенный Docker с Compose версии 2.20.3 или новее. Для Docker Desktop желательно выделить не менее 4 ГБ памяти. [Шаблон лабораторной работы](https://disk.yandex.ru/d/LByVZjULenLKhQ).
+Нужны Git и запущенный Docker с Compose версии 2.20.3 или новее. Для Docker Desktop желательно выделить не менее 4 ГБ памяти.
 
-Клонируй репозиторий и перейди в его корень.
+Клонируйте репозиторий и перейдите в его корень.
 
 ```sh
 git clone https://github.com/mercurrrry/online-retail-BigData-project.git
 cd online-retail-BigData-project
 ```
 
-Для Airflow используется порт `8080`. Если он занят, создай в корне проекта файл `.env` со строкой `LAB8_AIRFLOW_PORT=18080`. ClickHouse использует порты `8123` и `9000`.
+Для Airflow используется порт `8080`. Если он занят, создайте в корне проекта файл `.env` со строкой `LAB8_AIRFLOW_PORT=18080`. ClickHouse использует порты `8123` и `9000`.
 
-Запусти стенд из корня репозитория.
+Запустите стенд из корня репозитория.
 
 ```sh
 docker compose up -d --build --wait --wait-timeout 300
@@ -46,8 +46,7 @@ Airflow и ClickHouse доступны с машины, на которой за
 
 ## Проверка на 50 сообщениях
 
-В Airflow включи сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`. Для генератора нужен Python 3. Скачай CSV и запусти генератор из корня репозитория.
-
+В Airflow включи сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`.
 **Linux и macOS**
 
 ```bash
@@ -66,6 +65,6 @@ py -3 stream_generator.py --limit 50
 
 На Linux, где Docker запускается через `sudo`, тот же префикс нужен для команды Compose и запуска генератора.
 
-После завершения ETL выполни в ClickHouse запрос с колонками `raw_rows`, `clean_rows`, `error_rows` и `mart_rows` из [checks.sql](checks.sql). На пустом стенде ожидаются значения **50, 44, 6 и 44**. Для новых замеров укажи в запросах интервал поступления данных текущего прогона.
+После завершения ETL выполните в ClickHouse запрос с колонками `raw_rows`, `clean_rows`, `error_rows` и `mart_rows` из [checks.sql](checks.sql). На пустом стенде ожидаются значения **50, 44, 6 и 44**. Для новых замеров укажите в запросах интервал поступления данных текущего прогона.
 
 `docker compose down` останавливает стенд. Данные сохраняются в томах Docker.
