@@ -11,8 +11,7 @@
 
 ## 1. Паспорт датасета и контроль качества
 
-Источник — [Online Retail Refined Dataset на Hugging Face](https://huggingface.co/datasets/codewithdark/online-retail-refined-dataset). В CSV 392 692 товарные позиции и 11 полей. Строка описывает один товар в заказе, поэтому один номер заказа может встречаться несколько раз. Датасет закреплён в реестре за студентом группы 343.
-
+Источник — [Online Retail Refined Dataset на Hugging Face](https://huggingface.co/datasets/codewithdark/online-retail-refined-dataset). В CSV 392 692 товарные позиции и 11 полей. Строка описывает один товар в заказе, поэтому один номер заказа может встречаться несколько раз.
 ![Закрепление датасета в реестре](images/report/dataset-registration.png)
 
 ### 1.1. Исходные поля
