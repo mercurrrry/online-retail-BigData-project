@@ -63,7 +63,7 @@ py -3 stream_generator.py --limit 50
 
 На Linux, где Docker запускается через `sudo`, тот же префикс нужен для команды Compose и запуска генератора.
 
-После завершения ETL выполните этот запрос в SQL-редакторе DBeaver.
+После завершения ETL выполните запрос в SQL-редакторе DBeaver.
 
 ```sql
 SELECT
