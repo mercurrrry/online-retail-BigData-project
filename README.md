@@ -46,7 +46,7 @@ Airflow и ClickHouse доступны с машины, на которой за
 
 ## Проверка на 50 сообщениях
 
-В Airflow включи сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`.
+В Airflow включите сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`.
 **Linux и macOS**
 
 ```bash
