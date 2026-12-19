@@ -37,7 +37,7 @@ docker compose ps -a
 
 | Сервис | Адрес | Учебный логин и пароль |
 |---|---|---|
-| Airflow | [[18080](http://127.0.0.1:18080/login/)](http://127.0.0.1:18080/login/) | `airflow` / `airflow` |
+| Airflow | [http://127.0.0.1:18080/login/](http://127.0.0.1:18080/login/) | `airflow` / `airflow` |
 | ClickHouse | `localhost:8123` (HTTP), `localhost:9000` (TCP) | `admin` / `admin` |
 
 Airflow и ClickHouse доступны с машины, на которой запущен Docker.
