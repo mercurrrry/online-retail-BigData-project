@@ -24,7 +24,7 @@ git clone https://github.com/mercurrrry/online-retail-BigData-project.git
 cd online-retail-BigData-project
 ```
 
-Для Airflow используется порт `8080`. Если он занят, создайте в корне проекта файл `.env` со строкой `LAB8_AIRFLOW_PORT=18080`. ClickHouse использует порты `8123` и `9000`.
+Docker Compose берёт порт Airflow из файла `.env` в корне репозитория. После клонирования там уже задано `LAB8_AIRFLOW_PORT=18080`. Если этот порт занят, укажите в файле другой свободный порт. ClickHouse использует порты `8123` и `9000`.
 
 Запустите стенд из корня репозитория.
 
@@ -37,7 +37,7 @@ docker compose ps -a
 
 | Сервис | Адрес | Учебный логин и пароль |
 |---|---|---|
-| Airflow | [localhost:8080](http://localhost:8080), при смене порта [localhost:18080](http://localhost:18080) | `airflow` / `airflow` |
+| Airflow | [localhost:18080](http://localhost:18080) | `airflow` / `airflow` |
 | ClickHouse | `localhost:8123` (HTTP), `localhost:9000` (TCP) | `admin` / `admin` |
 | Kafka | `kafka:9092` внутри Compose | Без пароля |
 | PostgreSQL для Airflow | `postgres:5432` внутри Compose, база `airflow` | `airflow` / `airflow` |
