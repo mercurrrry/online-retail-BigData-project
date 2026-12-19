@@ -63,6 +63,16 @@ py -3 stream_generator.py --limit 50
 
 На Linux, где Docker запускается через `sudo`, тот же префикс нужен для команды Compose и запуска генератора.
 
-После завершения ETL выполните в ClickHouse запрос с колонками `raw_rows`, `clean_rows`, `error_rows` и `mart_rows` из [checks.sql](checks.sql). На пустом стенде ожидаются значения **50, 44, 6 и 44**. Для новых замеров укажите в запросах интервал поступления данных текущего прогона.
+После завершения ETL выполните этот запрос в SQL-редакторе DBeaver.
+
+```sql
+SELECT
+    (SELECT count() FROM staging.online_retail_raw) AS raw_rows,
+    (SELECT count() FROM storage.online_retail_clean) AS clean_rows,
+    (SELECT count() FROM staging.online_retail_errors) AS error_rows,
+    (SELECT sum(lines) FROM data_marts.online_retail_daily_view) AS mart_rows;
+```
+
+Для первой партии на пустом стенде ожидаются значения **50, 44, 6 и 44**. Для новых замеров укажите в запросах интервал поступления данных текущего прогона. [Остальные проверки и замеры](checks.sql).
 
 `docker compose down` останавливает стенд. Данные сохраняются в томах Docker.
