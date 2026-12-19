@@ -37,7 +37,7 @@ docker compose ps -a
 
 | Сервис | Адрес | Учебный логин и пароль |
 |---|---|---|
-| Airflow | [localhost:18080](http://localhost:18080) | `airflow` / `airflow` |
+| Airflow | [18080](http://127.0.0.1:18080/login/) | `airflow` / `airflow` |
 | ClickHouse | `localhost:8123` (HTTP), `localhost:9000` (TCP) | `admin` / `admin` |
 | Kafka | `kafka:9092` внутри Compose | Без пароля |
 | PostgreSQL для Airflow | `postgres:5432` внутри Compose, база `airflow` | `airflow` / `airflow` |
