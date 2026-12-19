@@ -6,9 +6,6 @@ SHOW DATABASES;
 
 SHOW TABLES FROM staging LIKE '%online_retail%';
 
-SELECT count() AS error_rows
-FROM staging.online_retail_errors;
-
 SHOW CREATE TABLE storage.online_retail_clean;
 
 SHOW TABLES FROM data_marts LIKE '%online_retail%';
@@ -28,17 +25,7 @@ WHERE _topic = 'online_retail_stream'
 GROUP BY _partition
 ORDER BY _partition;
 
-SELECT currentUser();
-
-SELECT
-    error_reason,
-    count() AS rows,
-    any(InvoiceDate) AS example_invoice_date
-FROM staging.online_retail_errors
-GROUP BY error_reason
-ORDER BY rows DESC;
-
--- Валидные и отклонённые записи за прогоны 13–14 декабря 2026 года
+-- Работа параметризованных представлений на примере прогона 13–14 декабря 2026 года
 SELECT 'valid' AS result, count() AS rows
 FROM staging.online_retail_valid_view(
     inserted_at_start = '2026-12-13 00:00:00.000',
@@ -53,32 +40,13 @@ FROM staging.online_retail_errors_view(
 GROUP BY error_reason;
 
 SELECT
-    sum(lines) AS rows_in_mart,
-    sum(total_revenue) AS revenue_in_mart
-FROM data_marts.online_retail_daily_view;
-
-SELECT count() AS rows_in_storage, sum(total_price) AS revenue_in_storage
-FROM storage.online_retail_clean;
-
-SELECT
-    (SELECT count() FROM staging.online_retail_raw) AS raw_rows,
-    (SELECT count() FROM storage.online_retail_clean) AS clean_rows,
-    (SELECT count() FROM staging.online_retail_errors) AS error_rows,
-    (SELECT sum(lines) FROM data_marts.online_retail_daily_view) AS mart_rows;
-
-EXPLAIN indexes = 1
-SELECT count()
-FROM storage.online_retail_clean
-WHERE quantity > 48
-SETTINGS optimize_use_projections = 0, use_skip_indexes = 1;
-
-SELECT
     error_reason,
     count() AS error_rows
 FROM staging.online_retail_errors
 GROUP BY error_reason
 ORDER BY error_rows DESC;
 
+-- Сверка количества строк и выручки по слоям
 SELECT
     (SELECT count() FROM staging.online_retail_raw) AS raw_rows,
     (SELECT count() FROM storage.online_retail_clean) AS clean_rows,
@@ -114,6 +82,7 @@ ORDER BY sale_date, country
 SETTINGS optimize_use_projections = 1;
 
 -- Дневная сводка в четырёх вариантах на одном наборе данных
+-- Границы staging соответствуют времени поступления всего сравниваемого набора в raw.
 SELECT
     toDate(event_time) AS sale_date,
     country,
