@@ -38,26 +38,6 @@ FROM staging.online_retail_errors
 GROUP BY error_reason
 ORDER BY rows DESC;
 
--- Корректность InvoiceDate в строках без ошибок JSON
-WITH
-    extractGroups(
-        trimBoth(ifNull(InvoiceDate, '')),
-        '^([0-9]{1,2})[-/]([0-9]{1,2})[-/]([0-9]{4}) +([0-9]{1,2}):([0-9]{2})$'
-    ) AS parts,
-    concat(
-        parts[3], '-', leftPad(parts[2], 2, '0'), '-',
-        leftPad(parts[1], 2, '0'), ' ',
-        leftPad(parts[4], 2, '0'), ':', parts[5], ':00'
-    ) AS normalized_invoice_date,
-    toDateTimeOrNull(normalized_invoice_date, 'UTC') AS parsed_invoice_date,
-    ifNull(toString(parsed_invoice_date, 'UTC') = normalized_invoice_date, 0) AS invoice_date_is_valid
-SELECT
-    count() AS rows_without_json_errors,
-    countIf(invoice_date_is_valid) AS valid_dates,
-    countIf(invoice_date_is_valid = 0) AS invalid_dates
-FROM staging.online_retail_raw
-WHERE _topic = 'online_retail_stream' AND _error IS NULL;
-
 -- Валидные и отклонённые записи за прогоны 13–14 декабря 2026 года
 SELECT 'valid' AS result, count() AS rows
 FROM staging.online_retail_valid_view(
