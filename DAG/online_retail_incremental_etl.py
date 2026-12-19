@@ -62,6 +62,9 @@ def load_branch(batch, target, view, columns):
 
     start, end = batch["start"], batch["end"]
     hook = clickhouse()
+    condition = interval_condition("raw_record_inserted_at", start, end)
+    count_sql = f"SELECT count() FROM {target} WHERE {condition}"
+    rows_before = int(hook.get_first(count_sql)[0])
     hook.run(f"""
         INSERT INTO {target} ({columns})
         SELECT {columns}
@@ -70,13 +73,18 @@ def load_branch(batch, target, view, columns):
         (
             SELECT _topic, _partition, _offset
             FROM {target}
-            WHERE {interval_condition("raw_record_inserted_at", start, end)}
+            WHERE {condition}
         )
     """)
-    condition = interval_condition("raw_record_inserted_at", start, end)
-    rows = hook.get_first(f"SELECT count() FROM {target} WHERE {condition}")[0]
-    logging.info("Rows stored in %s for this batch: %s", target, rows)
-    return int(rows)
+    rows_after = int(hook.get_first(count_sql)[0])
+    inserted_rows = rows_after - rows_before
+    logging.info(
+        "Rows inserted into %s by this attempt: %s. Total stored for the batch: %s",
+        target,
+        inserted_rows,
+        rows_after,
+    )
+    return inserted_rows
 
 
 with DAG(
@@ -148,15 +156,28 @@ with DAG(
 
     @task
     def check_results(batch, valid_rows, error_rows):
-        summary = {"inserted_rows": valid_rows, "inserted_errors": error_rows}
+        summary = {
+            "inserted_rows": valid_rows,
+            "inserted_errors": error_rows,
+            "stored_rows": 0,
+            "stored_errors": 0,
+        }
         if batch["end"] is not None:
             condition = interval_condition(
                 "record_inserted_at", batch["start"], batch["end"]
             )
-            expected = clickhouse().get_first(
-                f"SELECT count() FROM {RAW} WHERE {condition}"
-            )[0]
-            if valid_rows + error_rows != expected:
+            stored_condition = interval_condition(
+                "raw_record_inserted_at", batch["start"], batch["end"]
+            )
+            expected, stored_rows, stored_errors = clickhouse().get_first(f"""
+                SELECT
+                    (SELECT count() FROM {RAW} WHERE {condition}),
+                    (SELECT count() FROM {CLEAN} WHERE {stored_condition}),
+                    (SELECT count() FROM {ERRORS} WHERE {stored_condition})
+            """)
+            summary["stored_rows"] = stored_rows
+            summary["stored_errors"] = stored_errors
+            if stored_rows + stored_errors != expected:
                 raise ValueError(f"Batch balance mismatch: raw={expected}, {summary}")
             Variable.set(WATERMARK, batch["end"])
         return summary
