@@ -1,5 +1,3 @@
--- Требуется брокер kafka:9092 и топик online_retail_stream.
--- Схема для пустого стенда. Изменение типов в существующих таблицах требует отдельной миграции.
 
 CREATE DATABASE IF NOT EXISTS staging;
 
@@ -7,7 +5,7 @@ CREATE DATABASE IF NOT EXISTS storage;
 
 CREATE DATABASE IF NOT EXISTS data_marts;
 
--- §4.1. Сырой слой и прием данных из Kafka
+-- Сырой слой и прием данных из Kafka
 CREATE TABLE IF NOT EXISTS staging.online_retail_raw
 (
     InvoiceNo Nullable(String),
@@ -86,7 +84,7 @@ SELECT
 FROM
 	staging.online_retail_queue;
 
--- §4.1. Таблица отклонённых записей и представления для двух веток ETL
+-- Таблица отклонённых записей и представления для двух веток ETL
 CREATE TABLE IF NOT EXISTS staging.online_retail_errors
 (
     InvoiceNo Nullable(String),
@@ -264,7 +262,7 @@ SELECT
 FROM q1
 WHERE error_reason != '';
 
--- §4.2. Типизированное хранение, индексы и проекция
+-- Типизированное хранение, индексы и проекция
 CREATE TABLE IF NOT EXISTS storage.online_retail_clean
 (
     invoice_no String,
@@ -303,7 +301,7 @@ ENGINE = MergeTree
 PARTITION BY toYYYYMM(event_time)
 ORDER BY (country, event_time, stock_code);
 
--- §4.3. Дневная витрина продаж по странам
+-- Дневная витрина продаж по странам
 CREATE TABLE IF NOT EXISTS data_marts.online_retail_daily
 (
     sale_date Date,
