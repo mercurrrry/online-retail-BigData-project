@@ -1,4 +1,3 @@
-
 CREATE DATABASE IF NOT EXISTS staging;
 
 CREATE DATABASE IF NOT EXISTS storage;
@@ -30,59 +29,53 @@ CREATE TABLE IF NOT EXISTS staging.online_retail_raw
 )
 ENGINE = MergeTree
 PARTITION BY toYYYYMM(record_inserted_at)
-ORDER BY
-(record_inserted_at,
-_topic,
-_partition,
-_offset)
-TTL toDateTime(record_inserted_at) + INTERVAL 30 DAY
-DELETE;
+ORDER BY (record_inserted_at, _topic, _partition, _offset)
+TTL toDateTime(record_inserted_at) + INTERVAL 30 DAY DELETE;
 
 CREATE TABLE IF NOT EXISTS staging.online_retail_queue
 (
     InvoiceNo Nullable(String),
-	StockCode Nullable(String),
-	Description Nullable(String),
-	InvoiceDate Nullable(String),
-	InvoiceMonth Nullable(String),
-	DayOfWeek Nullable(String),
-	Quantity Nullable(String),
-	UnitPrice Nullable(String),
-	CustomerID Nullable(String),
-	Country Nullable(String),
-	TotalPrice Nullable(String)
+    StockCode Nullable(String),
+    Description Nullable(String),
+    InvoiceDate Nullable(String),
+    InvoiceMonth Nullable(String),
+    DayOfWeek Nullable(String),
+    Quantity Nullable(String),
+    UnitPrice Nullable(String),
+    CustomerID Nullable(String),
+    Country Nullable(String),
+    TotalPrice Nullable(String)
 )
 ENGINE = Kafka
 SETTINGS
     kafka_broker_list = 'kafka:9092',
-	kafka_topic_list = 'online_retail_stream',
-	kafka_group_name = 'clickhouse_online_retail_group',
-	kafka_format = 'JSONEachRow',
-	kafka_handle_error_mode = 'stream';
+    kafka_topic_list = 'online_retail_stream',
+    kafka_group_name = 'clickhouse_online_retail_group',
+    kafka_format = 'JSONEachRow',
+    kafka_handle_error_mode = 'stream';
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS staging.mv_online_retail_kafka
 TO staging.online_retail_raw
 AS
 SELECT
-	InvoiceNo,
-	StockCode,
-	Description,
-	InvoiceDate,
-	InvoiceMonth,
-	DayOfWeek,
-	Quantity,
-	UnitPrice,
-	CustomerID,
-	Country,
-	TotalPrice,
-	toTimeZone(_timestamp_ms, 'Europe/Moscow') AS _message_timestamp,
-	_topic,
-	_partition,
-	_offset,
-	nullIf(_error, '') AS _error,
-	nullIf(_raw_message, '') AS _raw_message
-FROM
-	staging.online_retail_queue;
+    InvoiceNo,
+    StockCode,
+    Description,
+    InvoiceDate,
+    InvoiceMonth,
+    DayOfWeek,
+    Quantity,
+    UnitPrice,
+    CustomerID,
+    Country,
+    TotalPrice,
+    toTimeZone(_timestamp_ms, 'Europe/Moscow') AS _message_timestamp,
+    _topic,
+    _partition,
+    _offset,
+    nullIf(_error, '') AS _error,
+    nullIf(_raw_message, '') AS _raw_message
+FROM staging.online_retail_queue;
 
 -- Таблица отклонённых записей и представления для двух веток ETL
 CREATE TABLE IF NOT EXISTS staging.online_retail_errors
@@ -118,14 +111,14 @@ WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
     '^[+]?(0*[0-9]{1,6}([.][0-9]{0,3}0*)?|[.][0-9]{1,3}0*)$' AS money_pattern,
-    q0 AS
+    batch_rows AS
     (
         SELECT *
         FROM staging.online_retail_raw
         WHERE record_inserted_at > inserted_start
           AND record_inserted_at <= inserted_end
     ),
-    q1 AS
+    parsed_rows AS
     (
         SELECT
             *,
@@ -151,11 +144,17 @@ WITH
                 nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
                 NULL
             ) AS parsed_quantity,
-            if(match(unit_price_text, money_pattern), toDecimal32OrNull(unit_price_text, 3), NULL)
-                AS parsed_unit_price,
-            if(match(total_price_text, money_pattern), toDecimal32OrNull(total_price_text, 3), NULL)
-                AS parsed_total_price
-        FROM q0
+            if(
+                match(unit_price_text, money_pattern),
+                toDecimal32OrNull(unit_price_text, 3),
+                NULL
+            ) AS parsed_unit_price,
+            if(
+                match(total_price_text, money_pattern),
+                toDecimal32OrNull(total_price_text, 3),
+                NULL
+            ) AS parsed_total_price
+        FROM batch_rows
     )
 SELECT
     trimBoth(ifNull(InvoiceNo, '')) AS invoice_no,
@@ -171,9 +170,8 @@ SELECT
     _partition,
     _offset,
     record_inserted_at AS raw_record_inserted_at
-FROM q1
-WHERE NOT
-(
+FROM parsed_rows
+WHERE NOT (
     _error IS NOT NULL
     OR invoice_date_is_valid = 0
     OR empty(trimBoth(ifNull(InvoiceNo, '')))
@@ -190,14 +188,14 @@ WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
     '^[+]?(0*[0-9]{1,6}([.][0-9]{0,3}0*)?|[.][0-9]{1,3}0*)$' AS money_pattern,
-    q0 AS
+    batch_rows AS
     (
         SELECT *
         FROM staging.online_retail_raw
         WHERE record_inserted_at > inserted_start
           AND record_inserted_at <= inserted_end
     ),
-    q1 AS
+    parsed_rows AS
     (
         SELECT
             *,
@@ -223,11 +221,17 @@ WITH
                 nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
                 NULL
             ) AS parsed_quantity,
-            if(match(unit_price_text, money_pattern), toDecimal32OrNull(unit_price_text, 3), NULL)
-                AS parsed_unit_price,
-            if(match(total_price_text, money_pattern), toDecimal32OrNull(total_price_text, 3), NULL)
-                AS parsed_total_price
-        FROM q0
+            if(
+                match(unit_price_text, money_pattern),
+                toDecimal32OrNull(unit_price_text, 3),
+                NULL
+            ) AS parsed_unit_price,
+            if(
+                match(total_price_text, money_pattern),
+                toDecimal32OrNull(total_price_text, 3),
+                NULL
+            ) AS parsed_total_price
+        FROM batch_rows
     )
 SELECT
     InvoiceNo,
@@ -259,7 +263,7 @@ SELECT
         parsed_total_price IS NULL, 'invalid_total_price',
         ''
     ) AS error_reason
-FROM q1
+FROM parsed_rows
 WHERE error_reason != '';
 
 -- Типизированное хранение, индексы и проекция
