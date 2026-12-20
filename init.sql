@@ -110,7 +110,6 @@ CREATE OR REPLACE VIEW staging.online_retail_valid_view AS
 WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
-    '^[+]?(0*[0-9]{1,6}([.][0-9]{0,3}0*)?|[.][0-9]{1,3}0*)$' AS money_pattern,
     batch_rows AS
     (
         SELECT *
@@ -131,7 +130,7 @@ WITH
                 AS parsed_invoice_date,
             ifNull(
                 toString(toYear(parsed_invoice_date))
-                    = extract(invoice_date_text, '/([0-9]{4}) [0-9]{1,2}:[0-9]{2}$'),
+                    = extract(invoice_date_text, '/([0-9]{4}) '),
                 0
             ) AS invoice_date_is_valid,
             trimBoth(ifNull(Quantity, '')) AS quantity_text,
@@ -142,16 +141,8 @@ WITH
                 nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
                 NULL
             ) AS parsed_quantity,
-            if(
-                match(unit_price_text, money_pattern),
-                toDecimal32OrNull(unit_price_text, 3),
-                NULL
-            ) AS parsed_unit_price,
-            if(
-                match(total_price_text, money_pattern),
-                toDecimal32OrNull(total_price_text, 3),
-                NULL
-            ) AS parsed_total_price
+            toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
+            toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
         FROM batch_rows
     )
 SELECT
@@ -177,15 +168,14 @@ WHERE NOT (
     OR empty(trimBoth(ifNull(CustomerID, '')))
     OR empty(trimBoth(ifNull(Country, '')))
     OR parsed_quantity IS NULL
-    OR parsed_unit_price IS NULL
-    OR parsed_total_price IS NULL
+    OR parsed_unit_price IS NULL OR startsWith(unit_price_text, '-')
+    OR parsed_total_price IS NULL OR startsWith(total_price_text, '-')
 );
 
 CREATE OR REPLACE VIEW staging.online_retail_errors_view AS
 WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
-    '^[+]?(0*[0-9]{1,6}([.][0-9]{0,3}0*)?|[.][0-9]{1,3}0*)$' AS money_pattern,
     batch_rows AS
     (
         SELECT *
@@ -206,7 +196,7 @@ WITH
                 AS parsed_invoice_date,
             ifNull(
                 toString(toYear(parsed_invoice_date))
-                    = extract(invoice_date_text, '/([0-9]{4}) [0-9]{1,2}:[0-9]{2}$'),
+                    = extract(invoice_date_text, '/([0-9]{4}) '),
                 0
             ) AS invoice_date_is_valid,
             trimBoth(ifNull(Quantity, '')) AS quantity_text,
@@ -217,16 +207,8 @@ WITH
                 nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
                 NULL
             ) AS parsed_quantity,
-            if(
-                match(unit_price_text, money_pattern),
-                toDecimal32OrNull(unit_price_text, 3),
-                NULL
-            ) AS parsed_unit_price,
-            if(
-                match(total_price_text, money_pattern),
-                toDecimal32OrNull(total_price_text, 3),
-                NULL
-            ) AS parsed_total_price
+            toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
+            toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
         FROM batch_rows
     )
 SELECT
@@ -255,8 +237,8 @@ SELECT
         empty(trimBoth(ifNull(CustomerID, ''))), 'missing_customer_id',
         empty(trimBoth(ifNull(Country, ''))), 'missing_country',
         parsed_quantity IS NULL, 'invalid_quantity',
-        parsed_unit_price IS NULL, 'invalid_unit_price',
-        parsed_total_price IS NULL, 'invalid_total_price',
+        parsed_unit_price IS NULL OR startsWith(unit_price_text, '-'), 'invalid_unit_price',
+        parsed_total_price IS NULL OR startsWith(total_price_text, '-'), 'invalid_total_price',
         ''
     ) AS error_reason
 FROM parsed_rows
