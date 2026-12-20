@@ -122,18 +122,16 @@ WITH
     (
         SELECT
             *,
-            extractGroups(
-                trimBoth(ifNull(InvoiceDate, '')),
-                '^([0-9]{1,2})[-/]([0-9]{1,2})[-/]([0-9]{4}) +([0-9]{1,2}):([0-9]{2})$'
-            ) AS date_parts,
-            concat(
-                date_parts[3], '-', leftPad(date_parts[2], 2, '0'), '-',
-                leftPad(date_parts[1], 2, '0'), ' ',
-                leftPad(date_parts[4], 2, '0'), ':', date_parts[5], ':00'
-            ) AS normalized_invoice_date,
-            toDateTimeOrNull(normalized_invoice_date, 'UTC') AS parsed_invoice_date,
+            replaceRegexpAll(
+                replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'),
+                ' +',
+                ' '
+            ) AS invoice_date_text,
+            parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC')
+                AS parsed_invoice_date,
             ifNull(
-                toString(parsed_invoice_date, 'UTC') = normalized_invoice_date,
+                toString(toYear(parsed_invoice_date))
+                    = extract(invoice_date_text, '/([0-9]{4}) [0-9]{1,2}:[0-9]{2}$'),
                 0
             ) AS invoice_date_is_valid,
             trimBoth(ifNull(Quantity, '')) AS quantity_text,
@@ -199,18 +197,16 @@ WITH
     (
         SELECT
             *,
-            extractGroups(
-                trimBoth(ifNull(InvoiceDate, '')),
-                '^([0-9]{1,2})[-/]([0-9]{1,2})[-/]([0-9]{4}) +([0-9]{1,2}):([0-9]{2})$'
-            ) AS date_parts,
-            concat(
-                date_parts[3], '-', leftPad(date_parts[2], 2, '0'), '-',
-                leftPad(date_parts[1], 2, '0'), ' ',
-                leftPad(date_parts[4], 2, '0'), ':', date_parts[5], ':00'
-            ) AS normalized_invoice_date,
-            toDateTimeOrNull(normalized_invoice_date, 'UTC') AS parsed_invoice_date,
+            replaceRegexpAll(
+                replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'),
+                ' +',
+                ' '
+            ) AS invoice_date_text,
+            parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC')
+                AS parsed_invoice_date,
             ifNull(
-                toString(parsed_invoice_date, 'UTC') = normalized_invoice_date,
+                toString(toYear(parsed_invoice_date))
+                    = extract(invoice_date_text, '/([0-9]{4}) [0-9]{1,2}:[0-9]{2}$'),
                 0
             ) AS invoice_date_is_valid,
             trimBoth(ifNull(Quantity, '')) AS quantity_text,
