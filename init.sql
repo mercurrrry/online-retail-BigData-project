@@ -1,12 +1,9 @@
 CREATE DATABASE IF NOT EXISTS staging;
-
 CREATE DATABASE IF NOT EXISTS storage;
-
 CREATE DATABASE IF NOT EXISTS data_marts;
 
 -- Сырой слой и прием данных из Kafka
-CREATE TABLE IF NOT EXISTS staging.online_retail_raw
-(
+CREATE TABLE IF NOT EXISTS staging.online_retail_raw (
     InvoiceNo Nullable(String),
     StockCode Nullable(String),
     Description Nullable(String),
@@ -32,8 +29,7 @@ PARTITION BY toYYYYMM(record_inserted_at)
 ORDER BY (record_inserted_at, _topic, _partition, _offset)
 TTL toDateTime(record_inserted_at) + INTERVAL 30 DAY DELETE;
 
-CREATE TABLE IF NOT EXISTS staging.online_retail_queue
-(
+CREATE TABLE IF NOT EXISTS staging.online_retail_queue (
     InvoiceNo Nullable(String),
     StockCode Nullable(String),
     Description Nullable(String),
@@ -55,8 +51,7 @@ SETTINGS
     kafka_handle_error_mode = 'stream';
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS staging.mv_online_retail_kafka
-TO staging.online_retail_raw
-AS
+TO staging.online_retail_raw AS
 SELECT
     InvoiceNo,
     StockCode,
@@ -78,8 +73,7 @@ SELECT
 FROM staging.online_retail_queue;
 
 -- Таблица отклонённых записей и представления для двух веток ETL
-CREATE TABLE IF NOT EXISTS staging.online_retail_errors
-(
+CREATE TABLE IF NOT EXISTS staging.online_retail_errors (
     InvoiceNo Nullable(String),
     StockCode Nullable(String),
     Description Nullable(String),
@@ -110,41 +104,30 @@ CREATE OR REPLACE VIEW staging.online_retail_valid_view AS
 WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
-    batch_rows AS
-    (
+
+    batch_rows AS (
         SELECT *
         FROM staging.online_retail_raw
         WHERE record_inserted_at > inserted_start
           AND record_inserted_at <= inserted_end
     ),
-    parsed_rows AS
-    (
-        SELECT
-            *,
-            replaceRegexpAll(
-                replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'),
-                ' +',
-                ' '
-            ) AS invoice_date_text,
-            parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC')
-                AS parsed_invoice_date,
-            ifNull(
-                toString(toYear(parsed_invoice_date))
-                    = extract(invoice_date_text, '/([0-9]{4}) '),
-                0
-            ) AS invoice_date_is_valid,
+
+    parsed_rows AS (
+        SELECT *,
+            replaceRegexpAll(replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'), ' +', ' ') AS invoice_date_text,
+            parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC') AS parsed_invoice_date,
+            ifNull(toString(toYear(parsed_invoice_date)) = extract(invoice_date_text, '/([0-9]{4}) '), 0) AS invoice_date_is_valid,
+
             trimBoth(ifNull(Quantity, '')) AS quantity_text,
             trimBoth(ifNull(UnitPrice, '')) AS unit_price_text,
             trimBoth(ifNull(TotalPrice, '')) AS total_price_text,
-            if(
-                match(quantity_text, '^[+]?0*[0-9]{1,10}$'),
-                nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
-                NULL
-            ) AS parsed_quantity,
+
+            if(match(quantity_text, '^[+]?0*[0-9]{1,10}$'), nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0), NULL) AS parsed_quantity,
             toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
             toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
         FROM batch_rows
     )
+
 SELECT
     trimBoth(ifNull(InvoiceNo, '')) AS invoice_no,
     trimBoth(ifNull(StockCode, '')) AS stock_code,
@@ -168,49 +151,40 @@ WHERE NOT (
     OR empty(trimBoth(ifNull(CustomerID, '')))
     OR empty(trimBoth(ifNull(Country, '')))
     OR parsed_quantity IS NULL
-    OR parsed_unit_price IS NULL OR startsWith(unit_price_text, '-')
-    OR parsed_total_price IS NULL OR startsWith(total_price_text, '-')
+    OR parsed_unit_price IS NULL
+    OR startsWith(unit_price_text, '-')
+    OR parsed_total_price IS NULL
+    OR startsWith(total_price_text, '-')
 );
 
 CREATE OR REPLACE VIEW staging.online_retail_errors_view AS
 WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
-    batch_rows AS
-    (
+
+    batch_rows AS (
         SELECT *
         FROM staging.online_retail_raw
         WHERE record_inserted_at > inserted_start
           AND record_inserted_at <= inserted_end
     ),
-    parsed_rows AS
-    (
-        SELECT
-            *,
-            replaceRegexpAll(
-                replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'),
-                ' +',
-                ' '
-            ) AS invoice_date_text,
-            parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC')
-                AS parsed_invoice_date,
-            ifNull(
-                toString(toYear(parsed_invoice_date))
-                    = extract(invoice_date_text, '/([0-9]{4}) '),
-                0
-            ) AS invoice_date_is_valid,
+
+    parsed_rows AS (
+        SELECT *,
+            replaceRegexpAll(replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'), ' +', ' ') AS invoice_date_text,
+            parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC') AS parsed_invoice_date,
+            ifNull(toString(toYear(parsed_invoice_date)) = extract(invoice_date_text, '/([0-9]{4}) '), 0) AS invoice_date_is_valid,
+
             trimBoth(ifNull(Quantity, '')) AS quantity_text,
             trimBoth(ifNull(UnitPrice, '')) AS unit_price_text,
             trimBoth(ifNull(TotalPrice, '')) AS total_price_text,
-            if(
-                match(quantity_text, '^[+]?0*[0-9]{1,10}$'),
-                nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0),
-                NULL
-            ) AS parsed_quantity,
+
+            if(match(quantity_text, '^[+]?0*[0-9]{1,10}$'), nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0), NULL) AS parsed_quantity,
             toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
             toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
         FROM batch_rows
     )
+
 SELECT
     InvoiceNo,
     StockCode,
@@ -245,8 +219,7 @@ FROM parsed_rows
 WHERE error_reason != '';
 
 -- Типизированное хранение, индексы и проекция
-CREATE TABLE IF NOT EXISTS storage.online_retail_clean
-(
+CREATE TABLE IF NOT EXISTS storage.online_retail_clean (
     invoice_no String,
     stock_code String,
     description String,
@@ -265,11 +238,9 @@ CREATE TABLE IF NOT EXISTS storage.online_retail_clean
         DEFAULT now64(3, 'Europe/Moscow'),
 
     INDEX idx_quantity quantity TYPE minmax GRANULARITY 1,
-    INDEX idx_raw_record_inserted_at raw_record_inserted_at
-        TYPE minmax GRANULARITY 1,
+    INDEX idx_raw_record_inserted_at raw_record_inserted_at TYPE minmax GRANULARITY 1,
 
-    PROJECTION p_daily_country
-    (
+    PROJECTION p_daily_country (
         SELECT
             toDate(event_time) AS sale_date,
             country,
@@ -284,8 +255,7 @@ PARTITION BY toYYYYMM(event_time)
 ORDER BY (country, event_time, stock_code);
 
 -- Дневная витрина продаж по странам
-CREATE TABLE IF NOT EXISTS data_marts.online_retail_daily
-(
+CREATE TABLE IF NOT EXISTS data_marts.online_retail_daily (
     sale_date Date,
     country LowCardinality(String),
     line_count AggregateFunction(count),
@@ -301,8 +271,7 @@ PARTITION BY toYYYYMM(sale_date)
 ORDER BY (country, sale_date);
 
 CREATE MATERIALIZED VIEW IF NOT EXISTS data_marts.mv_online_retail_daily
-TO data_marts.online_retail_daily
-AS
+TO data_marts.online_retail_daily AS
 SELECT
     toDate(event_time) AS sale_date,
     country,
@@ -318,14 +287,17 @@ GROUP BY sale_date, country;
 
 CREATE VIEW IF NOT EXISTS data_marts.online_retail_daily_view AS
 SELECT
-    sale_date,
-    country,
-    countMerge(line_count) AS lines,
-    sumMerge(units_sold) AS units,
-    sumMerge(revenue) AS total_revenue,
-    avgMerge(avg_line_total) AS avg_line_amount,
-    minMerge(min_line_total) AS min_line_amount,
-    maxMerge(max_line_total) AS max_line_amount,
-    quantileTDigestMerge(0.95)(p95_line_total) AS p95_line_amount
-FROM data_marts.online_retail_daily
-GROUP BY sale_date, country;
+	sale_date,
+	country,
+	countMerge(line_count) AS lines,
+	sumMerge(units_sold) AS units,
+	sumMerge(revenue) AS total_revenue,
+	avgMerge(avg_line_total) AS avg_line_amount,
+	minMerge(min_line_total) AS min_line_amount,
+	maxMerge(max_line_total) AS max_line_amount,
+	quantileTDigestMerge(0.95)(p95_line_total) AS p95_line_amount
+FROM
+	data_marts.online_retail_daily
+GROUP BY
+	sale_date,
+	country;
