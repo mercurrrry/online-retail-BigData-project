@@ -105,27 +105,21 @@ WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
 
-    batch_rows AS (
-        SELECT *
-        FROM staging.online_retail_raw
-        WHERE record_inserted_at > inserted_start
-          AND record_inserted_at <= inserted_end
-    ),
-
     parsed_rows AS (
         SELECT *,
             replaceRegexpAll(replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'), ' +', ' ') AS invoice_date_text,
             parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC') AS parsed_invoice_date,
             ifNull(toString(toYear(parsed_invoice_date)) = extract(invoice_date_text, '/([0-9]{4}) '), 0) AS invoice_date_is_valid,
 
-            trimBoth(ifNull(Quantity, '')) AS quantity_text,
             trimBoth(ifNull(UnitPrice, '')) AS unit_price_text,
             trimBoth(ifNull(TotalPrice, '')) AS total_price_text,
 
-            if(match(quantity_text, '^[+]?0*[0-9]{1,10}$'), nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0), NULL) AS parsed_quantity,
+            nullIf(accurateCastOrNull(trimBoth(Quantity), 'UInt32'), 0) AS parsed_quantity,
             toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
             toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
-        FROM batch_rows
+        FROM staging.online_retail_raw
+        WHERE record_inserted_at > inserted_start
+          AND record_inserted_at <= inserted_end
     )
 
 SELECT
@@ -162,27 +156,21 @@ WITH
     {inserted_at_start:DateTime64(3, 'Europe/Moscow')} AS inserted_start,
     {inserted_at_end:DateTime64(3, 'Europe/Moscow')} AS inserted_end,
 
-    batch_rows AS (
-        SELECT *
-        FROM staging.online_retail_raw
-        WHERE record_inserted_at > inserted_start
-          AND record_inserted_at <= inserted_end
-    ),
-
     parsed_rows AS (
         SELECT *,
             replaceRegexpAll(replaceAll(trimBoth(ifNull(InvoiceDate, '')), '-', '/'), ' +', ' ') AS invoice_date_text,
             parseDateTimeInJodaSyntaxOrNull(invoice_date_text, 'd/M/yyyy H:mm', 'UTC') AS parsed_invoice_date,
             ifNull(toString(toYear(parsed_invoice_date)) = extract(invoice_date_text, '/([0-9]{4}) '), 0) AS invoice_date_is_valid,
 
-            trimBoth(ifNull(Quantity, '')) AS quantity_text,
             trimBoth(ifNull(UnitPrice, '')) AS unit_price_text,
             trimBoth(ifNull(TotalPrice, '')) AS total_price_text,
 
-            if(match(quantity_text, '^[+]?0*[0-9]{1,10}$'), nullIf(accurateCastOrNull(toUInt64OrNull(quantity_text), 'UInt32'), 0), NULL) AS parsed_quantity,
+            nullIf(accurateCastOrNull(trimBoth(Quantity), 'UInt32'), 0) AS parsed_quantity,
             toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
             toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
-        FROM batch_rows
+        FROM staging.online_retail_raw
+        WHERE record_inserted_at > inserted_start
+          AND record_inserted_at <= inserted_end
     )
 
 SELECT
