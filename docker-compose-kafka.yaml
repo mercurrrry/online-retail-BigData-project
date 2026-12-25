@@ -22,7 +22,7 @@ services:
     volumes:
       - kafka-data:/tmp/kafka-logs
     healthcheck:
-      test: ["CMD", "/opt/kafka/bin/kafka-topics.sh", "--bootstrap-server", "kafka:9092", "--list"]
+      test: ["CMD", "bash", "-ec", "true </dev/tcp/127.0.0.1/9092"]
       interval: 10s
       timeout: 10s
       retries: 12

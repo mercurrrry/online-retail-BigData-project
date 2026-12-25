@@ -24,12 +24,12 @@ git clone https://github.com/mercurrrry/online-retail-BigData-project.git
 cd online-retail-BigData-project
 ```
 
-Docker Compose берёт порт Airflow из файла `.env` в корне репозитория. После клонирования там уже задано `LAB8_AIRFLOW_PORT=18080`. Если этот порт занят, укажите в файле другой свободный порт. ClickHouse использует порты `8123` и `9000`.
+Адрес Airflow и ClickHouse задаётся в `.env` в корне проекта. При локальном запуске оставьте `LAB8_BIND_IP=127.0.0.1`. Если Docker запущен в Ubuntu VM, выполните в ней `ip -br -4 addr` и укажите в `LAB8_BIND_IP` адрес виртуалки, доступный с компьютера, где открыт браузер и DBeaver. Порт Airflow задаётся через `LAB8_AIRFLOW_PORT` (по умолчанию `18080`).
 
 Запустите стенд из корня репозитория.
 
 ```sh
-docker compose up -d --build --wait --wait-timeout 300
+docker compose up -d --build --wait --wait-timeout 600
 docker compose ps -a
 ```
 
@@ -40,7 +40,7 @@ docker compose ps -a
 | Airflow | [http://127.0.0.1:18080/login/](http://127.0.0.1:18080/login/) | `airflow` / `airflow` |
 | ClickHouse | `127.0.0.1:8123` (HTTP, DBeaver) | `admin` / `admin` |
 
-Airflow и ClickHouse доступны с машины, на которой запущен Docker.
+При запуске в VM подставьте её IP вместо `127.0.0.1` в обоих адресах. Если Docker требует прав администратора в Ubuntu, запускайте команды Docker и генератор через `sudo`.
 
 ## Проверка на 50 сообщениях
 
@@ -61,8 +61,6 @@ curl.exe -fL 'https://huggingface.co/datasets/codewithdark/online-retail-refined
 py -3 stream_generator.py --limit 50
 ```
 
-На Linux, где Docker запускается через `sudo`, тот же префикс нужен для команды Compose и запуска генератора.
-
 После завершения ETL выполните запрос в SQL-редакторе DBeaver.
 
 ```sql
@@ -75,4 +73,10 @@ SELECT
 
 Для первой партии на пустом стенде ожидаются значения **50, 44, 6 и 44**. Для новых замеров укажите в запросах интервал поступления данных текущего прогона. [Остальные проверки и замеры](checks.sql).
 
-`docker compose down` останавливает стенд. Данные сохраняются в томах Docker.
+## Проверка на всём CSV
+
+На пустом стенде включите оба DAG и запустите генератор без `--limit`. На Ubuntu используйте `python3 stream_generator.py`, а в PowerShell — `py -3 stream_generator.py`. Генератор отправляет строки пачками по 1 000 без задержек и сообщает, если продюсер возвращает ошибку доставки. После завершения ETL выполните запрос сверки выше и группировку по `error_reason` из [checks.sql](checks.sql).
+
+Для уже использованного стенда остановите старый проект командой `docker compose down` и поднимите текущую версию с новым именем проекта, например `docker compose -p lab8-check up -d --build --wait --wait-timeout 600`. В таком случае добавьте аргумент `--project-name lab8-check` и к запуску генератора. Старые данные останутся в прежних томах, а новый проект применит актуальный `init.sql` к пустой базе.
+
+`docker compose down` останавливает стенд. Для проекта с заданным именем используйте `docker compose -p lab8-check down`. Данные сохраняются в томах Docker.

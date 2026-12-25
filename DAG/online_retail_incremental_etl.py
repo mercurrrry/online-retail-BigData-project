@@ -7,6 +7,7 @@ from airflow.models import Variable
 from airflow.providers.clickhousedb.hooks.clickhouse import ClickHouseHook
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from airflow.providers.common.sql.sensors.sql import SqlSensor
+from online_retail_callbacks import on_failure_alert
 
 # Основа: nyc_taxi_incremental_load_v3.py из обновлённого архива ЛР 8.
 CLICKHOUSE_CONN_ID = "click_test"
@@ -33,16 +34,6 @@ ERROR_COLUMNS = """
     _topic, _partition, _offset, _error, _raw_message,
     raw_record_inserted_at, error_reason
 """
-
-
-def on_failure_alert(context):
-    task_instance = context["task_instance"]
-    logging.error(
-        "[ALERT] %s.%s failed in run %s",
-        task_instance.dag_id,
-        task_instance.task_id,
-        task_instance.run_id,
-    )
 
 
 def clickhouse():
@@ -107,7 +98,7 @@ with DAG(
     wait_for_new_raw_data = SqlSensor(
         task_id="wait_for_new_raw_data",
         conn_id=CLICKHOUSE_CONN_ID,
-        sql=f"SELECT count() FROM {RAW} WHERE {NEW_RAW_CONDITION}",
+        sql=f"SELECT 1 FROM {RAW} WHERE {NEW_RAW_CONDITION} LIMIT 1",
         mode="reschedule",
         poke_interval=30,
         timeout=60 * 10,
