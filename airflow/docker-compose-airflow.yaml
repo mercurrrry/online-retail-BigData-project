@@ -66,6 +66,7 @@ services:
       interval: 10s
       timeout: 10s
       retries: 18
+      start_period: 300s
 
   airflow-scheduler:
     <<: *airflow-common
@@ -75,6 +76,7 @@ services:
       interval: 10s
       timeout: 10s
       retries: 18
+      start_period: 300s
 
   airflow-triggerer:
     <<: *airflow-common
@@ -91,7 +93,7 @@ services:
       interval: 15s
       timeout: 10s
       retries: 12
-      start_period: 120s
+      start_period: 300s
 
 volumes:
   airflow-postgres:
