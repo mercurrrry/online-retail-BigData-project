@@ -8,8 +8,8 @@ services:
       CLICKHOUSE_PASSWORD: admin
       CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT: "1"
     ports:
-      - "127.0.0.1:8123:8123"
-      - "127.0.0.1:9000:9000"
+      - "${LAB8_BIND_IP:-127.0.0.1}:8123:8123"
+      - "${LAB8_BIND_IP:-127.0.0.1}:9000:9000"
     volumes:
       - clickhouse-data:/var/lib/clickhouse
       - ./config.xml:/etc/clickhouse-server/config.d/lab8.xml:ro
