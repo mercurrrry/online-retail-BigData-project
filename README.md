@@ -44,10 +44,10 @@ docker compose ps -a
 
 | Сервис | Адрес | Учебный логин и пароль |
 |---|---|---|
-| Airflow | [http://127.0.0.1:18080/login/](http://127.0.0.1:18080/login/) | `airflow` / `airflow` |
-| ClickHouse | `127.0.0.1:8123` (HTTP, DBeaver) | `admin` / `admin` |
+| Airflow | `http://<LAB8_BIND_IP>:<LAB8_AIRFLOW_PORT>/login/` | `airflow` / `airflow` |
+| ClickHouse | `<LAB8_BIND_IP>:8123` (HTTP, DBeaver) | `admin` / `admin` |
 
-При запуске в VM подставьте её IP вместо `127.0.0.1` в обоих адресах.
+Подставьте значения из `.env` без угловых скобок. Если Docker работает в Ubuntu VM, откройте Airflow в браузере на основном компьютере по IP виртуалки, указанному в `LAB8_BIND_IP`.
 
 ## Проверка на 50 сообщениях
 
