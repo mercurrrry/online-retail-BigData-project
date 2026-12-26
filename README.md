@@ -49,16 +49,16 @@ docker compose ps -a
 
 Подставьте значения из `.env` без угловых скобок. Если Docker работает в Ubuntu VM, откройте Airflow в браузере на основном компьютере по IP виртуалки, указанному в `LAB8_BIND_IP`.
 
-## Проверка на 50 сообщениях
+## Проверка на всём датасете
 
-В Airflow включите сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`.
+На пустом стенде в Airflow включите сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`. Скачайте CSV и запустите генератор один раз.
 
 **Ubuntu VM**
 
 ```bash
 mkdir -p data
 curl -fL 'https://huggingface.co/datasets/codewithdark/online-retail-refined-dataset/resolve/main/OnlineRetail_Cleaned_from_missing_docuplicate1.csv' -o data/OnlineRetail_Cleaned_from_missing_docuplicate1.csv
-sudo python3 stream_generator.py --limit 50
+sudo python3 stream_generator.py
 ```
 
 На macOS выполните тот же блок без `sudo`.
@@ -68,10 +68,10 @@ sudo python3 stream_generator.py --limit 50
 ```powershell
 New-Item -ItemType Directory -Force data
 curl.exe -fL 'https://huggingface.co/datasets/codewithdark/online-retail-refined-dataset/resolve/main/OnlineRetail_Cleaned_from_missing_docuplicate1.csv' -o data/OnlineRetail_Cleaned_from_missing_docuplicate1.csv
-py -3 stream_generator.py --limit 50
+py -3 stream_generator.py
 ```
 
-После завершения ETL выполните запрос в SQL-редакторе DBeaver.
+Генератор отправляет строки пачками по 1 000 без задержек. После отправки всех 392 692 сообщений дождитесь успешной задачи `check_results` в Airflow и выполните запрос в SQL-редакторе DBeaver.
 
 ```sql
 SELECT
@@ -81,10 +81,6 @@ SELECT
     (SELECT sum(lines) FROM data_marts.online_retail_daily_view) AS mart_rows;
 ```
 
-Для первой партии на пустом стенде ожидаются значения **50, 44, 6 и 44**. Для новых замеров укажите в запросах интервал поступления данных текущего прогона. [Остальные проверки и замеры](checks.sql).
-
-## Проверка на всём CSV
-
-На пустом стенде включите оба DAG, скачайте CSV по инструкции выше и запустите генератор без `--limit`. В Ubuntu VM выполните `sudo python3 stream_generator.py`, на macOS — `python3 stream_generator.py`, а в PowerShell — `py -3 stream_generator.py`. Генератор отправляет строки пачками по 1 000 без задержек и сообщает, если продюсер возвращает ошибку доставки.
+На пустом стенде ожидаются **392 692** строки в `raw`, **345 569** в `clean`, **47 123** в таблице ошибок и **345 569** по витрине. Для новых замеров укажите в запросах интервал поступления данных текущего прогона. [Остальные проверки и замеры](checks.sql).
 
 Чтобы остановить стенд, выполните `sudo docker compose down` в Ubuntu VM или `docker compose down` в Docker Desktop.
