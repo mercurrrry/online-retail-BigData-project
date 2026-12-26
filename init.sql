@@ -153,8 +153,8 @@ WITH
 
             nullIf(accurateCastOrNull(trimBoth(Quantity), 'UInt32'), 0) AS parsed_quantity,
             nullIf(accurateCastOrNull(trimBoth(CustomerID), 'UInt16'), 0) AS parsed_customer_id,
-            toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
-            toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
+            accurateCastOrNull(unit_price_text, 'Decimal(9, 3)') AS parsed_unit_price,
+            accurateCastOrNull(total_price_text, 'Decimal(9, 3)') AS parsed_total_price
         FROM staging.online_retail_raw
         WHERE record_inserted_at > inserted_start
           AND record_inserted_at <= inserted_end
@@ -226,8 +226,8 @@ WITH
 
             nullIf(accurateCastOrNull(trimBoth(Quantity), 'UInt32'), 0) AS parsed_quantity,
             nullIf(accurateCastOrNull(trimBoth(CustomerID), 'UInt16'), 0) AS parsed_customer_id,
-            toDecimal32OrNull(unit_price_text, 3) AS parsed_unit_price,
-            toDecimal32OrNull(total_price_text, 3) AS parsed_total_price
+            accurateCastOrNull(unit_price_text, 'Decimal(9, 3)') AS parsed_unit_price,
+            accurateCastOrNull(total_price_text, 'Decimal(9, 3)') AS parsed_total_price
         FROM staging.online_retail_raw
         WHERE record_inserted_at > inserted_start
           AND record_inserted_at <= inserted_end

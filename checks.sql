@@ -10,8 +10,8 @@ SHOW CREATE TABLE storage.online_retail_clean;
 
 -- Типы цен до и после проверки и типы столбцов в очищенной таблице
 SELECT
-    toTypeName(toDecimal32OrNull('1.234', 3)) AS parsed_price,
-    toTypeName(assumeNotNull(toDecimal32OrNull('1.234', 3))) AS valid_price,
+    toTypeName(accurateCastOrNull('1.234', 'Decimal(9, 3)')) AS parsed_price,
+    toTypeName(assumeNotNull(accurateCastOrNull('1.234', 'Decimal(9, 3)'))) AS valid_price,
     (SELECT type FROM system.columns
      WHERE database = 'storage' AND table = 'online_retail_clean'
        AND name = 'unit_price') AS stored_unit_price,
