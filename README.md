@@ -26,7 +26,14 @@ cd online-retail-BigData-project
 
 Адрес Airflow и ClickHouse задаётся в `.env` в корне проекта. При локальном запуске оставьте `LAB8_BIND_IP=127.0.0.1`. Если Docker запущен в Ubuntu VM, выполните в ней `ip -br -4 addr` и укажите в `LAB8_BIND_IP` адрес виртуалки, доступный с компьютера, где открыт браузер и DBeaver. Порт Airflow задаётся через `LAB8_AIRFLOW_PORT` (по умолчанию `18080`).
 
-Запустите стенд из корня репозитория.
+Запустите стенд из корня репозитория. В Ubuntu VM команды ниже используют `sudo` для доступа к Docker.
+
+```bash
+sudo docker compose up -d --build --wait --wait-timeout 600
+sudo docker compose ps -a
+```
+
+Для Docker Desktop на Windows и macOS выполните эти команды без `sudo`.
 
 ```sh
 docker compose up -d --build --wait --wait-timeout 600
@@ -40,18 +47,21 @@ docker compose ps -a
 | Airflow | [http://127.0.0.1:18080/login/](http://127.0.0.1:18080/login/) | `airflow` / `airflow` |
 | ClickHouse | `127.0.0.1:8123` (HTTP, DBeaver) | `admin` / `admin` |
 
-При запуске в VM подставьте её IP вместо `127.0.0.1` в обоих адресах. Если Docker требует прав администратора в Ubuntu, запускайте команды Docker и генератор через `sudo`.
+При запуске в VM подставьте её IP вместо `127.0.0.1` в обоих адресах.
 
 ## Проверка на 50 сообщениях
 
 В Airflow включите сначала `online_retail_incremental_etl_dag`, затем `online_retail_kafka_watcher_dag`.
-**Linux и macOS**
+
+**Ubuntu VM**
 
 ```bash
 mkdir -p data
 curl -fL 'https://huggingface.co/datasets/codewithdark/online-retail-refined-dataset/resolve/main/OnlineRetail_Cleaned_from_missing_docuplicate1.csv' -o data/OnlineRetail_Cleaned_from_missing_docuplicate1.csv
-python3 stream_generator.py --limit 50
+sudo python3 stream_generator.py --limit 50
 ```
+
+На macOS выполните тот же блок без `sudo`.
 
 **Windows PowerShell**
 
@@ -75,6 +85,6 @@ SELECT
 
 ## Проверка на всём CSV
 
-На пустом стенде включите оба DAG и запустите генератор без `--limit`. На Ubuntu используйте `python3 stream_generator.py`, а в PowerShell — `py -3 stream_generator.py`. Генератор отправляет строки пачками по 1 000 без задержек и сообщает, если продюсер возвращает ошибку доставки. 
+На пустом стенде включите оба DAG, скачайте CSV по инструкции выше и запустите генератор без `--limit`. В Ubuntu VM выполните `sudo python3 stream_generator.py`, на macOS — `python3 stream_generator.py`, а в PowerShell — `py -3 stream_generator.py`. Генератор отправляет строки пачками по 1 000 без задержек и сообщает, если продюсер возвращает ошибку доставки.
 
-`docker compose down` останавливает стенд.
+Чтобы остановить стенд, выполните `sudo docker compose down` в Ubuntu VM или `docker compose down` в Docker Desktop.
