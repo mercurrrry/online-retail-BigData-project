@@ -40,7 +40,7 @@ docker compose up -d --build --wait --wait-timeout 600
 docker compose ps -a
 ```
 
-При первом запуске Docker скачает образы и соберёт образ Airflow. Сервисы `kafka-init`, `clickhouse-init` и `airflow-init` создадут топик с тремя партициями, применят `init.sql` и подготовят Airflow. Состояние `Exited (0)` у этих трёх сервисов означает, что настройка завершилась успешно. Подключения `click_test` и `kafka_default` уже заданы в Compose.
+При первом запуске Docker скачает образы и соберёт образ Airflow. Сервисы `kafka-init`, `clickhouse-init` и `airflow-init` создадут топик с тремя партициями, применят `init.sql` и подготовят Airflow. Подключения `click_test` и `kafka_default` уже заданы в Compose.
 
 | Сервис | Адрес | Учебный логин и пароль |
 |---|---|---|
