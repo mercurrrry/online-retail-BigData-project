@@ -213,4 +213,8 @@ ORDER BY error_rows DESC;
 
 В витрине учтено **345 569** строк. Выручка в очищенной таблице и витрине совпала — **7 853 072,793**.
 
+(images/report/full-run-generator.png)
 
+(images/report/full-run-airflow.png)
+
+(images/report/full-run-balance.png)
