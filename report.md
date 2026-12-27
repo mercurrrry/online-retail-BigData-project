@@ -213,8 +213,4 @@ ORDER BY error_rows DESC;
 
 В витрине учтено **345 569** строк. Выручка в очищенной таблице и витрине совпала — **7 853 072,793**.
 
-![Итог генератора после отправки всех 392 692 сообщений](images/report/full-run-generator.png)
 
-![Результат задачи check_results в Airflow](images/report/full-run-airflow.png)
-
-![Сверка количества строк и выручки в DBeaver](images/report/full-run-balance.png)
