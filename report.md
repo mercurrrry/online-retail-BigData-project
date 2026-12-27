@@ -212,3 +212,9 @@ ORDER BY error_rows DESC;
 Задача `check_results` завершилась со статусом `success`. Из **392 692** сообщений в сыром слое **345 569** записаны в очищенную таблицу, **47 123** — в таблицу ошибок. Из них **31 416** строк с причиной `invalid_quantity` и **15 707** — с `kafka_json_parse_error`.
 
 В витрине учтено **345 569** строк. Выручка в очищенной таблице и витрине совпала — **7 853 072,793**.
+
+![Итог генератора после отправки всех 392 692 сообщений](images/report/full-run-generator.png)
+
+![Результат задачи check_results в Airflow](images/report/full-run-airflow.png)
+
+![Сверка количества строк и выручки в DBeaver](images/report/full-run-balance.png)
