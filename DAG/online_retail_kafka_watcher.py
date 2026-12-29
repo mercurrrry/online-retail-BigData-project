@@ -30,7 +30,7 @@ with DAG(
         topics=["online_retail_stream"],
         apply_function="online_retail_callbacks.log_consumed_message",
         commit_cadence="end_of_operator",
-        max_messages=600000,
+        max_messages=100000,
         max_batch_size=10000,
         poll_timeout=10,
     )
@@ -38,9 +38,7 @@ with DAG(
     trigger_etl = TriggerDagRunOperator(
         task_id="run_target_etl",
         trigger_dag_id="online_retail_incremental_etl_dag",
-        wait_for_completion=True,
-        poke_interval=10,
-        deferrable=True,
+        wait_for_completion=False,
     )
 
     wait_for_signal >> drain_queue >> trigger_etl
